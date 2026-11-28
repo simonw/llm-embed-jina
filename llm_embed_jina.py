@@ -24,5 +24,5 @@ class JinaEmbeddingModel(llm.EmbeddingModel):
             self._model = AutoModel.from_pretrained(
                 "jinaai/{}".format(self.model_id), trust_remote_code=True
             )
-        results = self._model.encode([text[:MAX_LENGTH] for text in texts])
+        results = self._model.encode(list(texts), max_length=MAX_LENGTH)
         return (list(map(float, result)) for result in results)
