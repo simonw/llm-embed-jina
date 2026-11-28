@@ -1,6 +1,7 @@
 from click.testing import CliRunner
 from llm.cli import cli
 import llm
+from llm_embed_jina import JinaEmbeddingModel, MAX_LENGTH
 
 
 def test_jina_embed_small():
@@ -35,3 +36,22 @@ def test_jina_embed_multi(tmpdir):
         catch_exceptions=False,
     )
     assert result.exit_code == 0
+
+
+def test_embedding_limit_is_applied_by_the_model_tokenizer():
+    long_text = "a" * MAX_LENGTH + " suffix"
+    short_text = "hello"
+
+    class Encoder:
+        def encode(self, texts, *, max_length=None):
+            assert texts == [long_text, short_text]
+            assert max_length == MAX_LENGTH
+            return [[1, 2], [3, 4]]
+
+    model = JinaEmbeddingModel("jina-embeddings-v2-small-en")
+    model._model = Encoder()
+
+    assert list(model.embed_multi([long_text, short_text])) == [
+        [1.0, 2.0],
+        [3.0, 4.0],
+    ]
